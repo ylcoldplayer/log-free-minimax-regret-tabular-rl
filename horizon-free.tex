@@ -1,0 +1,541 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,decorations.pathreplacing}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\crefname{conjecture}{Conjecture}{Conjectures}
+\hypersetup{pdftitle={Horizon-free tabular reinforcement learning is harder than contextual bandits},pdfauthor={Yuanlong Chen}}
+
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\Pr}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\MR}{\mathfrak{R}}
+\newcommand{\Reg}{\mathrm{Reg}}
+\newcommand{\Otil}{\widetilde{O}}
+\newcommand{\refep}{\mathrm{ref}}
+\DeclareMathOperator{\CVaR}{CVaR}
+
+\title{Horizon-free tabular reinforcement learning\\
+	is harder than contextual bandits}
+\author{Yuanlong Chen}
+\date{December 2026}
+
+\begin{document}
+	\maketitle
+	
+	\begin{abstract}
+		We study episodic tabular reinforcement learning with $S$ states, $A$ actions, time-homogeneous transitions and returns in $[0,1]$. In this horizon-free setting the minimax regret over $K$ episodes is $\sqrt{SAK}$ up to logarithmic factors, and Zhang, Ji and Du asked whether $O(\sqrt{SAK})$ regret is achievable, as it is for contextual bandits with $S$ contexts and $A$ arms. We answer this question in the negative. For every $C$ there are $S$ and a horizon $H$ such that, with two actions and all sufficiently large $K$, every learner has an instance on which its regret exceeds $C\sqrt{SAK}$ both in expectation and with probability at least $0.9$. Thus even an additive term depending on $(S,A,H)$ does not suffice. With one extra state, the same construction gives both conclusions for conditional value at risk at every fixed level $\tau$, with $C\sqrt{SAK/\tau}$ in place of $C\sqrt{SAK}$. We encode the context in the time remaining in the episode, so many contexts share the same states and every observation carries feedback for all of them. The separation grows only like $\sqrt{\ln\ln\ln S}$, and the sharp rate remains open.
+	\end{abstract}
+	
+	\section{Introduction}\label{sec:intro}
+	
+	Tabular episodic reinforcement learning (RL) is a basic setting in which a learner must both explore and plan. The learner interacts with an unknown Markov decision process (MDP) for $K$ episodes of $H$ steps, and its regret is the total amount by which the values of its policies fall short of the optimal value. We consider MDPs with $S$ states and $A$ actions whose transitions do not depend on the step, and we normalize rewards so that the return of every episode lies in $[0,1]$. Under this normalization a long horizon does not inflate the return, and a contextual bandit with $S$ contexts and $A$ arms is a special case, so no learner can do better than $\Omega(\sqrt{SAK})$ in the worst case.
+	
+	Whether one can remove all dependence on the horizon was open for several years. \citet{zhang2021rl} came within logarithmic factors of the contextual-bandit rate in the leading term, with a logarithmic dependence on $H$. For PAC sample complexity, \citet{li2021settling} removed the dependence on $H$ entirely at the price of an exponential dependence on $S$. \citet{zhang2022horizon} then gave the first polynomial-time algorithm with a regret bound independent of $H$. Most recently, \citet{zhou2026asymptotically} proved the high-probability bound $\Otil(\sqrt{SAK}+S^8A^3)$, where $\Otil$ hides logarithmic factors, so the leading term is now known up to logarithms.
+	
+	For contextual bandits even the logarithm can be removed. The MOSS algorithm of \citet{audibert2009minimax} has expected regret $O(\sqrt{AK})$ with $A$ arms, and running it with a doubling trick separately in each context gives $O(\sqrt{SAK})$ with $S$ stochastic contexts. In the conclusion of their paper, \citet[\S6]{zhang2022horizon} ask whether some algorithm achieves $O(\sqrt{SAK})$ regret for tabular MDPs. They note that a positive answer would make tabular MDPs as easy as contextual bandits in the minimax sense. In the \href{https://arxiv.org/pdf/2203.12922v2\#page=14}{arXiv version} they also single out $(\sqrt{SAK}+\mathrm{poly}(S,A))\,\mathrm{polylog}(S,A,K)$ as an intermediate goal, which \citet{zhou2026asymptotically} have now reached.
+	
+	The question is whether one can attain $\sqrt{SAK}$ up to a constant factor. The bound of \citet[Theorem~1]{zhang2022horizon} holds with high probability, while the comparison with contextual bandits suggests asking first about expected regret. We consider both formulations. For expected regret the question becomes the following conjecture, where $\MR(S,A,H,K)$ is the minimax expected regret defined in \eqref{eq:minimax} and the cap $K$ is the trivial bound.
+	
+	\begin{conjecture}[Log-free minimax regret]\label{conj:main}
+		There is a universal constant $C<\infty$ such that for all positive integers $S,A,H,K$,
+		\[
+		\MR(S,A,H,K)\le C\min\bigl\{K,\sqrt{SAK}\bigr\}.
+		\]
+	\end{conjecture}
+	
+	\subsection{Main result}\label{sec:main-result}
+	
+	We show that \cref{conj:main} is false, already with two actions. We write $\Reg(K)$ for the sum of the $K$ gaps in policy value, as in \eqref{eq:minimax}.
+	
+	\begin{theorem}\label{thm:main}
+		For every power of two $m\ge2^{20}$ there are finite $S$ and $H$ with $H^8\le S$ such that the following holds with $A=2$. For every $K\ge K_m$ and every learner $\cL$ there is an MDP $M\in\cM_{S,A,H}$ on which
+		\begin{equation}\label{eq:main}
+			\E_{M,\cL}\Reg(K)\ \ge\ \kappa\sqrt{SAK\ln m},\qquad
+			\Pr_{M,\cL}\bigl(\Reg(K)\ge\kappa\sqrt{SAK\ln m}\bigr)\ \ge\ 0.9.
+		\end{equation}
+		Here $\kappa=\sqrt{10^{-5}}/(64\sqrt{200})$ and $K_m<\infty$ depends only on $m$ and is given in \eqref{eq:gamma}. The initial state and the rewards are deterministic, and at most one reward per episode is nonzero.
+	\end{theorem}
+	
+	The first inequality gives $\MR(S,2,H,K)\ge\kappa\sqrt{SAK\ln m}$, so the ratio $\MR/\sqrt{SAK}$ is unbounded. The second rules out a bound of the form $C(\delta)\sqrt{SAK}$ holding with probability at least $1-\delta$, even if we fix $\delta=0.05$ and allow the learner to depend on $\delta$. Thus the answer to the question of \citet[\S6]{zhang2022horizon} is negative in both formulations.
+	
+	Neither an additive term nor a burn-in period depending on $(S,A,H)$ helps. Indeed, for any proposed constant $C$ we can take $m$ with $\kappa\sqrt{\ln m}>C$ and let $K\to\infty$ with $S$, $A$ and $H$ fixed. As usual for minimax lower bounds, the hard transition kernel depends on $K$. We have made no attempt to optimize $\kappa$ or the range of $m$.
+	
+	The separation grows slowly, since along our construction $\ln\ln\ln S=(2+o(1))\ln m$ (\cref{lem:size}). In terms of $S$, the lower bound in both parts of \eqref{eq:main} is $(\kappa/\sqrt2-o(1))\sqrt{SAK\ln\ln\ln S}$. This is consistent with the bound $O(\sqrt{H^3SAK})$ without logarithmic factors that \citet{zamir2026closing} prove for large $K$ when the transitions may depend on the step and every reward lies in $[0,1]$, because under that normalization the horizon enters polynomially.
+	
+	Our separation is of a different kind from the one suggested by \citet{zhou2026asymptotically}, who propose to prove a lower bound on the additive term, such as $\Omega(S^{1+\alpha}A)$ for some $\alpha>0$. \Cref{thm:main} acts on the leading term instead, by a logarithmic factor. In particular, it does not decide whether $\Otil(\sqrt{SAK})$ regret is achievable, which is their main open question.
+	
+	\subsection{CVaR regret}\label{sec:cvar-intro}
+	
+	The same question can be asked for risk-sensitive objectives. For $\tau\in(0,1]$, the static conditional value at risk $\CVaR_\tau$ of the return is the mean of its lowest $\tau$-fraction, and $\tau=1$ gives the mean. \citet{wang2023near} prove a minimax lower bound of order $\sqrt{SAK/\tau}$ for CVaR regret (for $\tau<1/2$, $A\ge2$ and large $K$) and attain it up to logarithmic factors when the return has a density bounded below; \citet{chen2026continuity} removes this assumption for the leading term. With $\MR_\tau$ the minimax expected CVaR regret defined in \eqref{eq:minimax}, the natural log-free analogue of \cref{conj:main} is the following.
+	
+	\begin{conjecture}[Log-free CVaR regret]\label{conj:cvar}
+		There is a universal constant $C<\infty$ such that for all positive integers $S,A,H,K$ and all $\tau\in(0,1]$,
+		\[
+		\MR_\tau(S,A,H,K)\le C\min\bigl\{K,\sqrt{SAK/\tau}\bigr\}.
+		\]
+	\end{conjecture}
+	
+	Adding one state to our instances gives both bounds at every fixed level. We write $\Reg_\tau(K)$ for the sum of the gaps in CVaR defined in \eqref{eq:minimax}.
+	
+	\begin{corollary}\label{cor:cvar}
+		For every power of two $m\ge2^{20}$ there are finite $S$ and $H$ with $H^8\le S$ such that the following holds with $A=2$. For every $\tau\in(0,1]$, every $K\ge K_m/\tau$ and every learner $\cL$ there is an MDP $M\in\cM_{S,A,H}$ on which
+		\[
+		\E_{M,\cL}\Reg_\tau(K)\ \ge\ \kappa\sqrt{SAK\ln(m)/\tau},\qquad
+		\Pr_{M,\cL}\bigl(\Reg_\tau(K)\ge\kappa\sqrt{SAK\ln(m)/\tau}\bigr)\ \ge\ 0.9.
+		\]
+	\end{corollary}
+	
+	\subsection{Proof idea}\label{sec:overview}
+	
+	We first explain where a logarithmic factor can come from, and then why a tabular MDP can afford it while a contextual bandit cannot.
+	
+	Consider $m$ contexts that share a set of $N$ arms. Pulling an arm reveals a whole sign vector $y\in\{-1,1\}^m$, one coordinate for each context, as in contextual bandits with complete cross-learning~\citep{balseiro2019contextual}. Most arms produce fair signs, but an arm that is good for context $j$ raises the mean of coordinate $j$ by $\gamma$, and a learner in context $j$ is paid for the sign $y_j$. Every pull is informative about all contexts. Even so, a few pulls of an arm do not reveal which coordinate, if any, is biased. A $\chi^2$ computation shows that about $\ln(m)/\gamma^2$ pulls are needed, against $1/\gamma^2$ when the coordinate is known (\cref{lem:search}), and the same mechanism produces the logarithmic factors in the grouped bandits of \citet{chen2024interpolating}.
+	
+	In a contextual bandit this gains nothing, because there every context--arm pair is a state--action pair. The problem above then has $mN$ state--action pairs, and the lower bound it yields, of order $\sqrt{NK\ln m}$, is below $\sqrt{mNK}$. To gain, the $m$ contexts must share states, and a time-homogeneous MDP makes this possible. We draw the context at the reset and record it only in the time remaining in the episode. The learner can read the time and therefore knows its context, but the states carry no record of it. The time also has to make the context matter. After observing $y$, the learner reports an index $r$, and the sign $y_r$ is added to a score. The waiting times are arranged so that a report above the current context makes the episode miss its payment deadline, while a report below it moves the episode to a smaller context with a lower payment. Truthful reports are then optimal, and the learner earns the bias $\gamma$ only when it pulls an arm that is good for its context.
+	
+	Truthfulness has a price. The $m$ possible reports must fit into a payment of size at most $1$, so lowering a report can cost only order $1/m$, and a sign must be worth even less. A single decision is therefore worth about $\gamma/m$. We chain $L=m^2$ decisions in one episode and pay once at the end, an amount that is affine in the accumulated score with slope $1/(32m)$. The score is a random walk of length $m^2$, so it rarely moves by more than a few multiples of $m$, and freezing it at $\pm4m$ keeps the payment in $[0,1]$. Together the $m^2$ decisions are worth a gap of order $L\gamma/m=m\gamma$ per episode.
+	
+	It remains to count. The construction has $D$ groups of $N$ arms each, and the arms make up a constant fraction of the $S$ states. To earn the bias in a constant fraction of its decisions, a learner must locate good arms for a constant fraction of the $Dm$ group--context pairs, and this takes about $\ln(m)/\gamma^2$ pulls of a constant fraction of the $DN$ arms. In $K$ episodes it makes only $KL$ pulls. With $\gamma^2$ of order $DN\ln(m)/(KL)$ the learner loses order $m\gamma$ per episode, and its regret is of order $Km\gamma\asymp\sqrt{DNK\ln m}\asymp\sqrt{SAK\ln m}$.
+	
+	To get both bounds on the same instance, we keep separate counts of how often the learner and an informed policy pull good arms. We choose the instance so that the informed policy still has a large advantage even if we multiply the learner's expected count by ten. Markov's inequality then gives the probability bound.
+	
+	For CVaR we put one state in front of the construction. With probability $1-\tau$ the episode pays $1$ right away, and with probability $\tau$ it enters the instance above. The CVaR of any policy then equals its mean return on the second branch, so the learner pays regret in every episode but learns only in a $\tau$-fraction of them on average.
+	
+	\subsection{Related work}\label{sec:related}
+	
+	Tabular RL is known to be harder than contextual bandits in other senses: for gap-dependent regret~\citep{xu2021fine}, and for instance-dependent policy identification, where estimating only the differences between policies suffices for contextual bandits but not for tabular RL~\citep{narang2024sample}. Closest to our question, \citet{ji2024horizon} show that horizon-free learning with adversarial rewards must pay factors of $\log|\mathcal S|$ and $\log|\mathcal A|$. Their lower bounds come from a reduction to prediction with expert advice, and for tabular MDPs they stay below $\sqrt{SAK}$. To our knowledge, \cref{thm:main} is the first lower bound above the contextual-bandit rate $\sqrt{SAK}$ in the tabular horizon-free setting with stochastic rewards.
+	
+	The rest of the paper is organized as follows. \Cref{sec:setting} fixes the model, \cref{sec:construction} constructs the hard instances, \cref{sec:proof} proves \cref{thm:main}, \cref{sec:cvar} derives \cref{cor:cvar}, and \cref{sec:discussion} discusses open questions.
+	
+	\section{Preliminaries}\label{sec:setting}
+	
+	We write $[n]=\{1,\dots,n\}$ and $x_+=\max\{x,0\}$, and we use $\ln$ for the natural logarithm and $\log_2$ for the binary one.
+	
+	An episodic MDP with $S$ states, $A$ actions and horizon $H$ is given by an initial-state distribution, a transition kernel and reward distributions on $[0,\infty)$. We assume throughout that the kernel and the reward distributions are time-homogeneous, that is, they depend on the current state and action but not on the step. At each step a reward is drawn afresh, conditionally independently of the next state. Let $\cM_{S,A,H}$ be the class of such MDPs in which the return $G$, the sum of the $H$ rewards of an episode, lies in $[0,1]$ almost surely under every policy; atoms are allowed. A policy maps the history of the current episode to a distribution over actions. The history records how many steps have been taken, so policies may depend on the step even though the MDP does not.
+	
+	A learner knows $S$, $A$, $H$, $K$, the level $\tau$ below, the initial-state distribution and the reward distributions, but not the kernel. Before episode $t\in[K]$ it selects a policy $\pi_t$, possibly at random, as a function of the trajectories (states, actions and rewards) of episodes $1,\dots,t-1$ and of its own randomness. Each episode starts from an independent reset.
+	
+	For $\tau\in(0,1]$ we measure a policy $\pi$ in $M$ by the static lower-tail CVaR of its return,
+	\begin{equation}\label{eq:cvar}
+		V_\tau^\pi(M)=\CVaR_\tau(G)=\sup_{0\le z\le1}\Bigl\{z-\frac1\tau\,\E_M^\pi\bigl[(z-G)_+\bigr]\Bigr\},\qquad V_\tau^*(M)=\sup_\pi V_\tau^\pi(M),
+	\end{equation}
+	where the expectation is over a whole episode, including the reset and the randomization of $\pi$. For $\tau=1$ this is the mean return, and we write $V^\pi=V_1^\pi$ and $V^*=V_1^*$. The regret and the minimax expected regret are
+	\begin{equation}\label{eq:minimax}
+		\Reg_\tau(K)=\sum_{t=1}^K\bigl[V_\tau^*(M)-V_\tau^{\pi_t}(M)\bigr],\qquad
+		\MR_\tau(S,A,H,K)=\inf_{\cL}\ \sup_{M\in\cM_{S,A,H}}\ \E_{M,\cL}\Reg_\tau(K),
+	\end{equation}
+	where the infimum is over all learners $\cL$. We write $\Reg=\Reg_1$ and $\MR=\MR_1$. Each summand lies in $[0,1]$, so $\MR_\tau\le K$.
+	
+	The regret is random because the policies depend on the observed trajectories and the learner's randomness. Each policy is evaluated in a fresh episode. In our instances every episode starts from the same state $s_0$, so $\Reg(K)$ agrees with the regret of \citet[\S2]{zhang2022horizon}. The random choice of context takes place on the first transition.
+	
+	\section{The hard instances}\label{sec:construction}
+	
+	Fix a power of two $m\ge2^{20}$. We now turn the overview into a family $\{M_\Lambda\}$ of MDPs with two actions, indexed by labels $\Lambda$ that determine the only unknown transitions. After the reset, an episode passes through layers $\ell=0,1,\dots,L$. At each active layer $\ell<L$ the learner selects one of $N$ arms, observes a sign vector and reports an index; at the terminal layer $L$ it reports once more and may be paid. Chains of waiting states between the layers implement the clock. \Cref{fig:episode} shows an episode, and \cref{tab:params} collects the parameters.
+	
+	\begin{figure}[t]
+		\centering
+		\begin{tikzpicture}[
+			font=\footnotesize,
+			st/.style={draw, rounded corners=2pt, minimum height=6.5mm, inner xsep=3pt, align=center, fill=white},
+			ly/.style={draw, rounded corners=2pt, minimum height=6.5mm, inner xsep=4pt, fill=black!7},
+			ar/.style={-{Stealth[length=1.8mm]}, semithick},
+			lab/.style={font=\scriptsize, inner sep=1.5pt}
+			]
+			\node[st] (s0) {$s_0$};
+			\node[st, right=13mm of s0] (rs) {$s_{b_0,j,k_0}$};
+			\node[ly, right=13mm of rs] (L0) {layer $0$};
+			\node[right=5mm of L0] (d1) {$\cdots$};
+			\node[ly, right=5mm of d1] (Ll) {layer $\ell$};
+			\node[right=5mm of Ll] (d2) {$\cdots$};
+			\node[ly, right=5mm of d2] (LL) {layer $L$};
+			\node[st, right=15mm of LL] (bot) {$s_\perp$};
+			\draw[ar] (s0) -- node[lab, above] {draw} node[lab, below] {$(b_0,j,k_0)$} (rs);
+			\draw[ar] (rs) -- node[lab, above] {wait} (L0);
+			\draw[ar] (L0) -- (d1);
+			\draw[ar] (d1) -- (Ll);
+			\draw[ar] (Ll) -- (d2);
+			\draw[ar] (d2) -- (LL);
+			\draw[ar] (LL) -- node[lab, above] {pay} node[lab, below] {$F(r_L,k_L)$} (bot);
+			\node[st, below=15mm of s0, anchor=north west, xshift=-3mm] (root) {root of\\$x=(\ell,b,k)$};
+			\node[st, right=13mm of root] (arm) {arm $(x,i)$};
+			\node[st, right=16mm of arm] (sig) {$\sigma(x,y)$};
+			\node[st, right=13mm of sig] (rep) {report $r$};
+			\node[st, right=13mm of rep] (nxt) {root of\\$(\ell{+}1,b',k')$};
+			\draw[ar] (root) -- node[lab, above] {$d$ binary} node[lab, below] {choices} (arm);
+			\draw[ar] (arm) -- node[lab, above] {forced} node[lab, below] {$y\sim\mu_{x,i}$} (sig);
+			\draw[ar] (sig) -- node[lab, above] {$u$ binary} node[lab, below] {choices} (rep);
+			\draw[ar] (rep) -- node[lab, above] {forced} node[lab, below] {wait} (nxt);
+			\draw[densely dashed, black!50] (Ll.south west) -- (root.north west);
+			\draw[densely dashed, black!50] (Ll.south east) -- (nxt.north east);
+			\draw[decorate, decoration={brace, amplitude=4pt, mirror}] ([yshift=-2mm]root.south west) -- ([yshift=-2mm]nxt.south east)
+			node[midway, below=5pt, lab] {$\Delta_{\ell,b,r}=T_{\ell,b,r}-T_{\ell+1,b',r}$ actions};
+		\end{tikzpicture}
+		\caption{An episode of $M_\Lambda$. Top: the reset draws a triple, reveals it, and waits so that layer $0$ is entered with remaining time $T_{0,b_0,j}$; the terminal layer pays $F(r_L,k_L)$ only if the deadline allows. Bottom: one active layer at a group $x=(\ell,b,k)$, with $(b',k')$ given by \eqref{eq:update}. Only the laws $\mu_{x,i}$ are unknown.}
+		\label{fig:episode}
+	\end{figure}
+	
+	\begin{table}[t]
+		\centering
+		\caption{Parameters of the construction, for a power of two $m\ge2^{20}$ and $0\le\ell\le L$.}
+		\label{tab:params}
+		\begin{tabular}{@{}lll@{}}
+			\toprule
+			Symbol & Value & Role \\
+			\midrule
+			$L$ & $m^2$ & number of active layers \\
+			$c_\ell$ & $2(4m)^\ell$ & spacing of the clock at layer $\ell$ \\
+			$B$ & $10mc_L=20m(4m)^{m^2}$ & number of reset modes \\
+			$R$ & $16m$ & base of the clock \\
+			$W$ & $R^{2B+mc_L+2}$ & time scale; a layer lasts about $2W$ actions \\
+			$N$ & $W^8$ & number of arms in each group \\
+			$d$, $u$ & $\log_2N$, $\log_2m$ & depths of the arm tree and of the report tree \\
+			$\gamma$ & see \eqref{eq:gamma} & bias of a good arm \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\subsection{Parameters and groups}
+	
+	Let
+	\begin{equation}\label{eq:params}
+		L=m^2,\quad c_0=2,\quad c_{\ell+1}=4mc_\ell,\quad B=10mc_L,\quad R=16m,\quad W=R^{2B+mc_L+2},\quad N=W^8,
+	\end{equation}
+	and let $d=\log_2N$ and $u=\log_2m$. All of these are integers, and $R$, $W$ and $N$ are powers of two.
+	
+	A \emph{group} is a triple $x=(\ell,b,k)$ of integers with layer $0\le\ell\le L$, mode $b\in\cB_\ell=\{B-2mc_\ell,\dots,2B-1\}$ and score $-4m\le k\le4m$. It is \emph{active} if $\ell<L$ and \emph{terminal} if $\ell=L$. We write $\cX$ for the set of active groups and $D=|\cX|$. Since $2mc_\ell\le2mc_L=B/5$, each layer has between $B$ and $1.2B$ modes, and there are $8m+1$ scores, so
+	\begin{equation}\label{eq:D}
+		8LBm\le D\le11LBm.
+	\end{equation}
+	
+	\subsection{Target times}
+	
+	The \emph{remaining time} at a state is the number of actions left in the episode, counting the one about to be taken. Each layer will last about $2W$ actions, so a learner that enters layer $\ell$ on time has about $P_\ell=2W(L-\ell+1)$ actions left. On top of this base, the exact remaining time carries an offset that encodes the context. Consecutive contexts are separated by gaps $R^{b+c_\ell j}$, which grow by the factor $R^{c_\ell}$ from one context to the next. Precisely, for $0\le\ell\le L$, $b\in\cB_\ell$ and $j\in[m]$ let
+	\begin{equation}\label{eq:targets}
+		P_\ell=2W(L-\ell+1),\qquad O_{\ell,b,j}=\sum_{q=2}^{j}R^{b+c_\ell q},\qquad T_{\ell,b,j}=P_\ell+O_{\ell,b,j},
+	\end{equation}
+	so that $O_{\ell,b,1}=0$, and let $H=1+P_0+2W$. The targets $T_{\ell,b,1}<\dots<T_{\ell,b,m}$ have gaps $T_{\ell,b,j}-T_{\ell,b,j-1}=R^{b+c_\ell j}$. Since $b+c_\ell j\le2B-1+mc_L$ and $R^{c_\ell}\ge4$,
+	\begin{equation}\label{eq:offset}
+		0\le O_{\ell,b,j}<2R^{2B-1+mc_L}=2W/R^3.
+	\end{equation}
+	A group entered with remaining time close to $T_{\ell,b,j}$ will behave as if it belonged to context $j$, although nothing in the state refers to $j$.
+	
+	\subsection{Transitions and rewards}
+	
+	All rewards are deterministic, and all transitions are deterministic and known except those leaving the arms. We call a state \emph{forced} if both actions have the same reward and transition.
+	\begin{enumerate}[leftmargin=*,label=(\alph*)]
+		\item \emph{Reset.} The initial state $s_0$ is forced, pays $0$, and moves to a state $s_{b_0,j,k_0}$, where the \emph{reset triple} $(b_0,j,k_0)$ is uniform on $\{B,\dots,2B-1\}\times[m]\times\{-m,\dots,m\}$. From $s_{b_0,j,k_0}$ a chain of forced zero-reward states leads to the root of the group $(0,b_0,k_0)$, which is entered with remaining time exactly $T_{0,b_0,j}$; by \eqref{eq:offset} the chain has between $W$ and $2W$ states. The state $s_{b_0,j,k_0}$ shows the context $j$ to the learner, but no later state records it.
+		\item \emph{Active layer} at a group $x=(\ell,b,k)$ with $\ell<L$. A binary tree of depth $d$ is rooted at the root of $x$, and the two actions select the two children. Its $N$ leaves are the \emph{arms} $(x,i)$, $i\in[N]$. At arm $(x,i)$ both actions lead to a state $\sigma(x,y)$, where the sign vector $y$ is drawn from an unknown law $\mu_{x,i}$ specified below; the state $\sigma(x,y)$ does not depend on $i$. From $\sigma(x,y)$ a binary tree of depth $u$ selects a \emph{report} $r\in[m]$, and its leaf starts a chain of forced zero-reward states leading to the root of the group $(\ell+1,b',k')$, where
+		\begin{equation}\label{eq:update}
+			b'=b-(c_{\ell+1}-c_\ell)\,r-c_{\ell+1}/4,\qquad k'=k+I(k)\,y_r,\qquad I(k)=\ind\{|k|<4m\}.
+		\end{equation}
+		The length of the chain is chosen so that this root is reached exactly
+		\begin{equation}\label{eq:duration}
+			\Delta_{\ell,b,r}=T_{\ell,b,r}-T_{\ell+1,b',r}=2W+O_{\ell,b,r}-O_{\ell+1,b',r}
+		\end{equation}
+		actions after the root of $x$.
+		\item \emph{Terminal layer} at a group $x=(L,b,k)$. A binary tree of depth $u$ selects a report $r$, and its leaf starts a chain of forced states whose last action is the $T_{L,b,r}$-th action counted from the root of $x$. That action pays
+		\begin{equation}\label{eq:payment}
+			F(r,k)=\frac12+\frac{r}{4m}+\frac{k}{32m}\ \in\ \Bigl[\frac38,\frac78\Bigr]
+		\end{equation}
+		and moves to a zero-reward absorbing state $s_\perp$. If fewer than $T_{L,b,r}$ actions remain at the root of $x$, the episode ends before the payment.
+	\end{enumerate}
+	All other rewards are zero. Every episode therefore has at most one nonzero reward and $G\in[0,7/8]$, and no transition or reward depends on the step. Rule~(b) is well defined. The score stays in $[-4m,4m]$ and freezes at either end. The new mode is an integer in $\cB_{\ell+1}$, because $c_{\ell+1}/4=mc_\ell$ and $2mc_\ell+(c_{\ell+1}-c_\ell)m+c_{\ell+1}/4\le2mc_{\ell+1}$. Finally, \eqref{eq:offset} gives $W<\Delta_{\ell,b,r}<3W$, and $W>d+u+1$, so the waiting chain, of length $\Delta_{\ell,b,r}-d-u-1$, exists.
+	
+	\subsection{Labels}
+	
+	Fix $\gamma\in(0,m^{-4}]$; its value is chosen in \eqref{eq:gamma}. Let $\mu_0$ be the uniform law on $\{-1,1\}^m$ and, for $j\in[m]$, let $\mu_j(y)=2^{-m}(1+\gamma y_j)$. Under $\mu_j$ the coordinates are independent fair signs, except that coordinate $j$ has mean $\gamma$. Each arm $a=(x,i)$ carries a label $\Lambda_a\in\{0,1,\dots,m\}$ and draws from $\mu_{x,i}=\mu_{\Lambda_a}$, so that
+	\begin{equation}\label{eq:arm-mean}
+		\E_{y\sim\mu_{x,i}}\,y_r=\gamma\,\ind\{\Lambda_{x,i}=r\}.
+	\end{equation}
+	An arm with label $j\ge1$ is \emph{good} for context $j$. We write $M_\Lambda$ for the resulting MDP and $\Pi$ for the prior under which the labels are independent with $\Pi(\Lambda_a=j)=1/N$ for each $j\in[m]$ and $\Pi(\Lambda_a=0)=1-m/N$. On average, then, each group has one good arm for each context. In the lower bound the learner is told everything except $\Lambda$.
+	
+	\subsection{Counting states}
+	
+	\begin{lemma}[Size]\label{lem:size}
+		All $M_\Lambda$ share a state set of size $S$ with $DN\le S\le(33L+12)BmN+2$; in particular $SA\le200LBmN$. Moreover $H\le3m^2W$, $H^8\le S$, and $\ln\ln\ln S=(2+o(1))\ln m$ as $m\to\infty$.
+	\end{lemma}
+	
+	\begin{proof}
+		An active group uses $2N-1$ arm-tree states and, for each of the $2^m$ sign vectors, at most $m-1$ internal report-tree states and $m$ waiting chains of fewer than $3W$ states each. As $2^m,m\le W$, this is at most $2N-1+2^mm(1+3W)\le3N$ states. A terminal group uses at most $m(1+3W)\le N$ states, and there are at most $1.2B(8m+1)\le11Bm$ terminal groups. The reset chains use at most $2W\cdot Bm(2m+1)\le BmN$ states. Adding $s_0$ and $s_\perp$ and using \eqref{eq:D} gives the upper bound, and the $DN$ arms are distinct states. Next, $H=1+2W(L+2)\le3m^2W$. Since $L=m^2\ge16$, we have $(3m^2)^8\le(4m)^{16}\le B\le D$, hence $H^8\le(3m^2)^8N\le DN\le S$. Finally, $N\le S\le N^2$, $\ln N=8(2.1B+2)\ln(16m)$ and $\ln B=m^2\ln(4m)+\ln(20m)$, which give the last claim.
+	\end{proof}
+	
+	\begin{remark}\label{rem:shared}
+		The modes exist only to make the clock work. The update \eqref{eq:update} lowers the mode by an amount that depends on the report, so that at the next layer the offsets of the contexts up to $r$ are negligible while the gap above $r$ is large; see \eqref{eq:exponents}. It lowers the mode in the same way for every context. Under truthful reports $r=j$ it gives $b_\ell=b_0-j(c_\ell-c_0)-\frac14\sum_{h=1}^\ell c_h$ at layer $\ell$, so the $m$ contexts reach translates of $\{B,\dots,2B-1\}$ that differ by at most $(m-1)c_\ell\le B/10$ and share at least $0.9B$ modes. Most groups are thus reached under every context, through the same states. If the state recorded the context instead, the number of states would grow by a factor of about $m$, and the bound of \cref{thm:main} would drop to order $\sqrt{SAK\ln(m)/m}$.
+	\end{remark}
+	
+	\section{Proof of \texorpdfstring{\cref{thm:main}}{Theorem 1.2}}\label{sec:proof}
+	
+	The proof compares a learner with an informed policy that knows the labels. By \cref{lem:clock}, a report above the current context forfeits the payment, and a report below it moves the episode to the smaller context. \Cref{lem:value,lem:decomp} show that truthful reporting is optimal and bound the value of any policy in terms of the number $Z$ of good arms it pulls while the score is live and all earlier reports are truthful. Using \cref{lem:search}, we show in \cref{prop:one-episode} that the informed policy has a much larger expected count than the learner. In \cref{sec:proof-main} we use this difference to prove both bounds in \eqref{eq:main} on one fixed instance.
+	
+	Throughout, $m$ and the family $\{M_\Lambda\}$ are fixed. Expectations over an episode are under $M_\Lambda$ for the $\Lambda$ at hand, and when $\Lambda$ is random it has law $\Pi$.
+	
+	\subsection{Which episodes are paid}
+	
+	We call the visit to the root of the group at layer $\ell$ the \emph{entry to layer $\ell$}.
+	
+	\begin{definition}\label{def:schedule}
+		An entry to the root of a group $(\ell,b,k)$ is \emph{on schedule for context} $p\in[m]$ if the remaining time there is $T_{\ell,b,p}+\theta$ with $0\le\theta\le\frac14R^{b+c_\ell(p+1)}$.
+	\end{definition}
+	
+	The slack $\theta$ is thus at most a quarter of the gap to the next target; for $p=m$ the bound refers to a formal next gap. The idea of the next lemma is that this slack absorbs every smaller offset, so a lower report keeps the episode on schedule, whereas a higher report costs at least a full gap, and that time can never be made up.
+	
+	\begin{lemma}[Clock]\label{lem:clock}
+		Consider an episode with context $j$, and let $r_\ell$ be the report at layer $\ell$.
+		\begin{enumerate}[leftmargin=*,label=(\alph*)]
+			\item Every layer is reached and every report can be made.
+			\item Suppose the entry to layer $\ell$ is on schedule for $p$. If $\ell<L$ and $r_\ell\le p$, the entry to layer $\ell+1$ is on schedule for $r_\ell$. If $\ell<L$ and $r_\ell>p$, the episode pays nothing. If $\ell=L$, the episode pays $F(r_L,k_L)$ if $r_L\le p$ and nothing otherwise.
+		\end{enumerate}
+		In particular, since the entry to layer $0$ is on schedule for $j$, the episode pays if and only if $j\ge r_0\ge r_1\ge\dots\ge r_L$, and then $G=F(r_L,k_L)$.
+	\end{lemma}
+	
+	\begin{proof}
+		(a) Layer $0$ is entered with remaining time $T_{0,b_0,j}\ge P_0=2W(L+1)$, and each active layer lasts $\Delta_{\ell,b,r}<2W+2W/R^3$ actions. Hence every active layer is entered with more than $3W$ actions left, and the terminal root with more than $2W-2LW/R^3>W>u$, whatever the reports.
+		
+		(b) Suppose the entry to layer $\ell<L$ has remaining time $T_{\ell,b,p}+\theta$, and write $r=r_\ell$. By \eqref{eq:duration} the next entry has remaining time $T_{\ell+1,b',r}+\theta'$ with $\theta'=\theta+T_{\ell,b,p}-T_{\ell,b,r}$. Everything rests on the following consequence of \eqref{eq:update}: for every integer $q$,
+		\begin{equation}\label{eq:exponents}
+			b'+c_{\ell+1}q=b+c_\ell r+c_{\ell+1}(q-r)-\tfrac14c_{\ell+1}\quad
+			\begin{cases}\le b, & q\le r,\\ \ge b+c_\ell(r+3m), & q>r.\end{cases}
+		\end{equation}
+		So at the next layer the offsets of the contexts $q\le r$ are all below $mR^b$, while the gap above $r$ is at least $R^{b+c_\ell(r+3m)}$.
+		
+		Let first $r\le p$. Then $\theta'=\theta+\sum_{q=r+1}^{p}R^{b+c_\ell q}$ lies in $[0,(m+\frac14)R^{b+c_\ell(m+1)}]$, while by \eqref{eq:exponents} a quarter of the next gap is $\frac14R^{b'+c_{\ell+1}(r+1)}\ge\frac14R^{b+c_\ell(m+1)+1}=4m\,R^{b+c_\ell(m+1)}$. So the next entry is on schedule for $r$.
+		
+		Let now $r>p$. Then $\theta'\le\theta-R^{b+c_\ell(p+1)}\le-\frac34R^{b+2c_\ell}$. Each of the fewer than $m$ terms of $O_{\ell+1,b',r}$ is at most $R^b$, so $O_{\ell+1,b',r}<mR^b<\frac34R^{b+2c_\ell}$, and the next entry has fewer than $P_{\ell+1}$ actions left. We say that the episode is \emph{late}. Lateness persists, because every active layer lasts at least $2W$ actions: $\Delta_{\ell,b,1}=2W$, and for $r\ge2$ we have $O_{\ell,b,r}\ge R^{b+2c_\ell}>O_{\ell+1,b',r}$. A late episode therefore enters the terminal root with fewer than $P_L=2W\le T_{L,b,r}$ actions left, whatever the final report, and it is not paid.
+		
+		It remains to treat the terminal layer. An entry with remaining time $T_{L,b,p}+\theta$ is paid for the report $r$ if and only if $T_{L,b,p}+\theta\ge T_{L,b,r}$. This holds for $r\le p$, and it fails for $r>p$ because then $T_{L,b,r}-T_{L,b,p}\ge R^{b+c_L(p+1)}>\theta$.
+	\end{proof}
+	
+	\subsection{Optimality of truthful reports}
+	
+	\begin{lemma}[Value of an entry on schedule]\label{lem:value}
+		Fix $\Lambda$. For an entry to a group $(\ell,b,k)$ that is on schedule for $p$, let $V^\star$ be the largest expected payment achievable from this entry on. Then
+		\begin{equation}\label{eq:value}
+			F(p,k)\ \le\ V^\star\ \le\ F(p,k)+\frac{(L-\ell)\gamma}{32m}.
+		\end{equation}
+		Moreover, if $\ell<L$, then once the sign vector $y$ of this layer has been revealed, every continuation that reports some $r\ne p$ at this layer has conditional expected payment at most $F(p,k+I(k)y_p)-5/(32m)$.
+	\end{lemma}
+	
+	\begin{proof}
+		We argue by backward induction on $\ell$. For $\ell=L$, \cref{lem:clock}(b) gives payment $F(r,k)$ for $r\le p$ and $0$ for $r>p$, so $V^\star=F(p,k)$. Let $\ell<L$ and assume \eqref{eq:value} at layer $\ell+1$. Once $y$ is revealed, the report $p$ leads to an entry on schedule for $p$ with score $k+I(k)y_p$, worth at least $F(p,k+I(k)y_p)$. A report $r<p$ leads to an entry on schedule for $r$, worth at most
+		\[
+		F\bigl(r,k+I(k)y_r\bigr)+\frac{(L-\ell-1)\gamma}{32m}\ \le\ F\bigl(p,k+I(k)y_p\bigr)-\frac{8-2-1}{32m},
+		\]
+		because lowering the report lowers the baseline by at least $1/(4m)=8/(32m)$, switching coordinates raises the score term by at most $2/(32m)$, and $L\gamma\le m^{-2}<1$. A report $r>p$ pays nothing, and $F\ge3/8>5/(32m)$. This proves the second claim. An optimal continuation therefore reports $p$, and $V^\star$ is the largest, over the arms $(x,i)$ of the group, of the expected value of the next entry when $y\sim\mu_{x,i}$. By the induction hypothesis and \eqref{eq:arm-mean}, which gives $\E\,y_p\in[0,\gamma]$, this lies between $F(p,k)$ and $F(p,k)+\gamma/(32m)+(L-\ell-1)\gamma/(32m)$.
+	\end{proof}
+	
+	For an episode with context $j$, let $\rho$ be the first layer $\ell\in\{0,\dots,L\}$ with $r_\ell\ne j$, and $\rho=L+1$ if there is none. For $\ell<L$ let $x_\ell=(\ell,b_\ell,k_\ell)$ be the group and $(x_\ell,i_\ell)$ the arm at layer $\ell$, and set
+	\begin{equation}\label{eq:Z}
+		U_\ell=\ind\{\rho\ge\ell\}\,I(k_\ell),\qquad Z=\sum_{\ell<L}U_\ell\,\ind\{\Lambda_{x_\ell,i_\ell}=j\}.
+	\end{equation}
+	In words, $Z$ counts the layers at which the learner is still truthful, its score is live, and the arm it pulls is good for its context.
+	
+	\begin{lemma}[Regret decomposition]\label{lem:decomp}
+		Fix $\Lambda$ and a policy $\pi$. Then $V^\pi(M_\Lambda)\le\E F(j,k_0)+\frac{\gamma}{32m}\,\E^\pi Z$, with equality if $\pi$ always reports the context. Consequently
+		\begin{equation}\label{eq:decomp}
+			V^*(M_\Lambda)-V^\pi(M_\Lambda)\ \ge\ \frac{\gamma}{32m}\bigl(\E^{\pi^\Lambda}Z-\E^\pi Z\bigr),
+		\end{equation}
+		where the \emph{informed policy} $\pi^\Lambda$ always reports the context and, at each active layer, selects the first arm of the current group that is good for the context (arm $1$ if there is none).
+	\end{lemma}
+	
+	\begin{proof}
+		Let $\cH_\ell$ be the history of the episode up to the choice of the arm at layer $\ell$, and $\cH_\ell^+$ the history up to the report at layer $\ell$. Before layer $\rho$ all reports equal $j$, so the entries are on schedule for $j$ and $k_{\ell+1}=k_\ell+I(k_\ell)y_{\ell,j}$ for $\ell<\rho$. If $\rho=\ell<L$, the second part of \cref{lem:value} gives $\E[G\mid\cH_\ell^+]\le F(j,k_\ell+I(k_\ell)y_{\ell,j})$. If $\rho\ge L$, then $G\le F(j,k_L)$ by \cref{lem:clock}, as $F(r,k_L)\le F(j,k_L)$ for $r\le j$. Since $F$ is affine in $k$, in both cases the bound equals $F(j,k_0)+\frac1{32m}\sum_{\ell<L}U_\ell\,y_{\ell,j}$. The event $\{\rho=\ell\}$ is determined by $\cH_\ell^+$, so taking expectations gives $\E G\le\E F(j,k_0)+\frac1{32m}\sum_{\ell<L}\E[U_\ell\, y_{\ell,j}]$. Finally, $U_\ell$ and the arm $(x_\ell,i_\ell)$ are determined by $\cH_\ell$, and \eqref{eq:arm-mean} gives $\E[U_\ell\, y_{\ell,j}]=\gamma\,\E[U_\ell\ind\{\Lambda_{x_\ell,i_\ell}=j\}]$. Under truthful reporting $\rho=L+1$ and $G=F(j,k_L)$, so every inequality above is an equality. The bound \eqref{eq:decomp} follows from $V^*\ge V^{\pi^\Lambda}$.
+	\end{proof}
+	
+	\subsection{Query procedures}
+	
+	The hidden coordinate enters the proof only through the next lemma. To state it, we realize the arm draws by tapes. Given $\Lambda$, each arm $a$ carries an independent sequence $Y_a^{(1)},Y_a^{(2)},\dots$ of i.i.d.\ draws from $\mu_{\Lambda_a}$. A \emph{query procedure} queries arms one at a time. A query to $a$ returns the next unused draw of $a$, and the arm to query is chosen from the previous answers and from randomness $\omega$ independent of $\Lambda$ and of the tapes. We write $Q$ for the (random) number of queries. The lemma says that a query procedure which ends by guessing a good arm for every group--context pair gets only a small fraction of its guesses right unless $Q$ is of order $DN\ln(m)/\gamma^2$.
+	
+	\begin{lemma}[Searching for good arms]\label{lem:search}
+		Let $\Lambda\sim\Pi$. Suppose that a query procedure, after its queries, outputs a guess $\hat\imath(x,j)\in[N]$ for every $(x,j)\in\cX\times[m]$, using its answers and $\omega$. Let $J$ be the number of correct guesses, that is, of pairs with $\Lambda_{x,\hat\imath(x,j)}=j$, and let $n=\lfloor0.1\ln(m)/\gamma^2\rfloor$. Then
+		\begin{equation}\label{eq:search}
+			\frac{\E J}{Dm}\ \le\ \frac{\E Q}{DN(n+1)}+\frac mN+\frac12m^{-0.45}.
+		\end{equation}
+	\end{lemma}
+	
+	\begin{proof}
+		We look at one arm at a time. Unless an arm is queried more than $n$ times, its answers barely reveal whether its label is nonzero, so it is named in a guess about as often as an arm with label $0$.
+		
+		To make this precise, fix an arm $a=(x,i)$ and let $E_a$ be the event that $a$ is queried more than $n$ times or is named as a guess $\hat\imath(x,j)$ for some $j$. Whether an $(n+1)$-st query to $a$ is issued is decided before it is answered, and if it is never issued the run sees only $Y_a^{(1:n)}=(Y_a^{(1)},\dots,Y_a^{(n)})$ from the tape of $a$. Hence $E_a$ is a function of $Y_a^{(1:n)}$, of the other tapes and of $\omega$, and the last two are independent of $\Lambda_a$ and of the tape of $a$.
+		
+		Given $\Lambda_a=0$, we have $Y_a^{(1:n)}\sim\mu_0^{\otimes n}$. Given $\Lambda_a\ne0$, the label is uniform on $[m]$, so $Y_a^{(1:n)}\sim\bar\mu=\frac1m\sum_{j=1}^m\mu_j^{\otimes n}$. Since $\E_{y\sim\mu_0}[(1+\gamma y_j)(1+\gamma y_{j'})]=1+\gamma^2\ind\{j=j'\}$,
+		\[
+		\chi^2\bigl(\bar\mu\,\big\|\,\mu_0^{\otimes n}\bigr)=\frac1{m^2}\sum_{j,j'=1}^m\bigl(1+\gamma^2\ind\{j=j'\}\bigr)^n-1=\frac{(1+\gamma^2)^n-1}{m}\le\frac{e^{n\gamma^2}-1}{m}\le m^{-0.9},
+		\]
+		and by the Cauchy--Schwarz inequality the total variation distance between the two laws is at most $\frac12\sqrt{\chi^2}\le\frac12m^{-0.45}$. Therefore $\Pr(E_a\mid\Lambda_a\ne0)\le\Pr(E_a\mid\Lambda_a=0)+\frac12m^{-0.45}$, and since $\Pr(E_a)$ is a convex combination of the two conditional probabilities, $\Pr(E_a\mid\Lambda_a\ne0)\le\Pr(E_a)+\frac12m^{-0.45}$.
+		
+		A correct guess for $(x,j)$ names an arm $a$ with $\Lambda_a=j\ne0$ on which $E_a$ holds, and distinct correct guesses name distinct arms. On every run at most $Q/(n+1)+Dm$ arms satisfy $E_a$. Summing over the $DN$ arms,
+		\[
+		\E J\le\sum_a\Pr(\Lambda_a\ne0,\,E_a)=\frac mN\sum_a\Pr(E_a\mid\Lambda_a\ne0)\le\frac mN\Bigl(\frac{\E Q}{n+1}+Dm+\frac{DN}{2}m^{-0.45}\Bigr),
+		\]
+		and dividing by $Dm$ gives \eqref{eq:search}.
+	\end{proof}
+	
+	\subsection{Regret in a single episode}
+	
+	We now fix the bias. We define a threshold $K_m$ and, for an information budget $K_0\ge K_m$, the bias $\gamma$ by
+	\begin{equation}\label{eq:gamma}
+		K_m=10^{-5}Bm^9N\ln m,\qquad \gamma=\sqrt{\frac{10^{-5}BmN\ln m}{K_0}}\ \le\ m^{-4}.
+	\end{equation}
+	The budget $K_0$ bounds the expected number of episodes in which the learner observes the arms. It is $K$ in the proof of \cref{thm:main} and $\tau K$ in the proof of \cref{cor:cvar}. Write $\E^\pi_\Lambda Z$ for the expected count in a fresh episode of $M_\Lambda$ under $\pi$, with $\Lambda$ and $\pi$ held fixed.
+	
+	\begin{proposition}[Good arms in one episode]\label{prop:one-episode}
+		Let $\Lambda\sim\Pi$ and $K_0\ge K_m$. Let $\cG$ be generated by the answers and the randomness $\omega$ of a query procedure with $\E Q\le LK_0$, and let $\pi$ be a policy chosen as a function of $\cG$, whose own randomization is independent of everything else. Then
+		\[
+		\E\,\E^{\pi^\Lambda}_\Lambda Z>0.56L,\qquad
+		\E\,\E^\pi_\Lambda Z<0.006L.
+		\]
+	\end{proposition}
+	
+	\begin{proof}
+		We begin with the informed policy. Under $\pi^\Lambda$ we have $U_\ell=I(k_\ell)$ and $k_{\ell+1}=k_\ell+I(k_\ell)y_{\ell,j}$. Everything that happens before the root of $x_\ell$ depends on the labels only through groups of earlier layers, so under $\Pi$ the labels of $x_\ell$ are independent of it. Given the history up to the root of $x_\ell$, the group $x_\ell$ therefore contains a good arm for $j$ with probability $1-(1-1/N)^N\ge1-e^{-1}$, and $\pi^\Lambda$ then selects one.
+		
+		To bound $\Pr(I(k_\ell)=0)$, let $\eta_h=I(k_h)\bigl(y_{h,j}-\E[y_{h,j}\mid\cH_h]\bigr)$ and $\Xi_\ell=\sum_{h<\ell}\eta_h$, a martingale with $\E\,\Xi_L^2\le L$. The drift $\sum_{h<\ell}I(k_h)\E[y_{h,j}\mid\cH_h]$ lies in $[0,L\gamma]$. If the score ever freezes, then at the first such layer it has moved by at least $3m$ from $k_0\in[-m,m]$, so $|\Xi|\ge3m-L\gamma$ at that layer, and $\Xi$ is constant afterwards. By Chebyshev's inequality the probability of freezing is at most
+		\[
+		\frac{L}{(3m-L\gamma)^2}\le\frac{1}{(3-m^{-3})^2}<0.112,
+		\]
+		since $L=m^2$ and $\gamma\le m^{-4}$. Hence
+		\[
+		\E\,\E^{\pi^\Lambda}_\Lambda Z\ \ge\ (1-e^{-1})\sum_{\ell<L}\Pr\bigl(I(k_\ell)=1\bigr)
+		\ \ge\ 0.888(1-e^{-1})L\ >\ 0.56L.
+		\]
+		
+		For the learner we argue in three steps. We first replace the biased sign vectors by fair ones, which makes the trajectory independent of the labels given $\cG$. An episode with fair signs spreads its visits thinly over the group--context pairs, and this lets us turn a policy that often pulls good arms into a procedure that guesses good arms, to which \cref{lem:search} applies.
+		
+		\emph{Step 1: fair signs.} Let $Z^\refep$ be $Z$, computed with the true labels, on a \emph{reference episode} that runs $\pi$ like the fresh episode but replaces every sign vector by an independent draw from $\mu_0$. Given $(\Lambda,\cG)$, the two episodes differ through at most $L$ draws, each from a law at total variation distance at most $\gamma/2$ from $\mu_0$. Coupling them draw by draw, they coincide except with probability at most $L\gamma/2$, and since $0\le Z\le L$,
+		\begin{equation}\label{eq:ref}
+			\E\,\E^\pi_\Lambda Z\le\E Z^\refep+L^2\gamma/2.
+		\end{equation}
+		
+		\emph{Step 2: rare visits.} Given $\cG$, the law of the reference episode does not involve $\Lambda$. For $x=(\ell,b,k)\in\cX$ and $j\in[m]$, let $v_{xj}$ be the conditional probability, given $\cG$, that the reference episode has context $j$, visits $x$ at layer $\ell$, and has $U_\ell=1$. We claim that $v_{xj}\le1/(Bm(2m+1))$. In the reference episode the vector drawn at layer $h$ does not depend on the arm, so we may sample one vector $y_h$ for each layer in advance and condition on $y_0,\dots,y_{L-1}$; these are independent of the reset triple. On the event in question the reports before layer $\ell$ all equal $j$, and the score has not frozen before layer $\ell$, because a frozen score stays frozen. Then \eqref{eq:update} gives $b=b_0-j(c_\ell-c_0)-\frac14\sum_{h=1}^\ell c_h$ and $k=k_0+\sum_{h<\ell}y_{h,j}$, so the reset triple $(b_0,j,k_0)$ is determined by $x$, $j$ and $y_0,\dots,y_{\ell-1}$. The triple is uniform over $Bm(2m+1)$ values and independent of $\cG$ and of the sign vectors, which proves the claim.
+		
+		\emph{Step 3: from visits to guesses.} For each $(x,j)\in\cX\times[m]$, draw a guess $\hat\imath(x,j)$ from the conditional law, given $\cG$, of the arm chosen at layer $\ell$ of the reference episode on the event that defines $v_{xj}$ (and let $\hat\imath(x,j)=1$ if $v_{xj}=0$). These guesses use only $\cG$ and fresh randomness, because the reference episode can be simulated from $\cG$. Splitting $Z^\refep$ according to the layer, group, context and arm at which it counts gives
+		\[
+		\E\bigl[Z^\refep\bigm|\cG,\Lambda\bigr]=\sum_{(x,j)\in\cX\times[m]}v_{xj}\,\Pr\bigl(\Lambda_{x,\hat\imath(x,j)}=j\bigm|\cG,\Lambda\bigr),
+		\]
+		so by step 2, $\E Z^\refep\le\E J/(Bm(2m+1))$, where $J$ is the number of correct guesses. The guesses are the output of a query procedure as in \cref{lem:search}, namely the one generating $\cG$ followed by the guessing step. Since $n+1>0.1\ln(m)/\gamma^2$ and $\E Q\le LK_0$, \eqref{eq:gamma} and \eqref{eq:D} give
+		\[
+		\frac{\E Q}{DN(n+1)}<\frac{LK_0\gamma^2}{0.1\,DN\ln m}=\frac{10^{-4}LBm}{D}\le1.25\cdot10^{-5}.
+		\]
+		Moreover $m/N<10^{-6}$ and $\frac12m^{-0.45}\le2^{-10}$ for $m\ge2^{20}$, so \eqref{eq:search} gives $\E J/(Dm)<1.25\cdot10^{-5}+10^{-6}+2^{-10}<0.001$. With \eqref{eq:ref} and $D\le11LBm$ we conclude that
+		\[
+		\E\,\E^\pi_\Lambda Z\ \le\ \frac{0.001\,Dm}{Bm(2m+1)}+\frac{L^2\gamma}{2}\ \le\ 0.0055L+\frac{L}{2m^2}\ <\ 0.006L.\qedhere
+		\]
+	\end{proof}
+	
+	\subsection{Summing over episodes}\label{sec:proof-main}
+	
+	An expected regret lower bound alone could be due to a few runs in which the learner often misses the payment. We use the two estimates of \cref{prop:one-episode} separately to rule this out.
+	
+	\begin{lemma}[A fixed instance]\label{lem:fixed}
+		Let $\Lambda\sim\Pi$ and $K_0\ge K_m$. Suppose that for each $t\in[K]$ the policy $\pi_t$ is chosen as in \cref{prop:one-episode}, with the same labels $\Lambda$ and budget $K_0$. Then there is a fixed $\Lambda$ for which
+		\[
+		\sum_{t=1}^K\bigl[V^*(M_\Lambda)-V^{\pi_t}(M_\Lambda)\bigr]\ \ge\ \frac{KL\gamma}{64m}
+		\]
+		both in expectation and with probability at least $0.9$.
+	\end{lemma}
+	
+	\begin{proof}
+		Put
+		\[
+		a_\Lambda=\frac1L\E^{\pi^\Lambda}_\Lambda Z,\qquad
+		X=\frac1{KL}\sum_{t=1}^K\E^{\pi_t}_\Lambda Z,\qquad
+		b_\Lambda=\E[X\mid\Lambda].
+		\]
+		For fixed $\Lambda$, the randomness in $X$ comes from the choice of the policies. We do not need the policies to be independent. For every realization of them, summing \eqref{eq:decomp} gives
+		\[
+		\sum_{t=1}^K\bigl[V^*(M_\Lambda)-V^{\pi_t}(M_\Lambda)\bigr]
+		\ \ge\ \frac{KL\gamma}{32m}(a_\Lambda-X).
+		\]
+		By \cref{prop:one-episode}, $\E a_\Lambda>0.56$ and $\E b_\Lambda=\E X<0.006$. Thus
+		\[
+		\E[a_\Lambda-10b_\Lambda]>0.56-10\cdot0.006=\tfrac12.
+		\]
+		Fix a labeling $\Lambda$ for which $a_\Lambda-10b_\Lambda>1/2$. Then $a_\Lambda-b_\Lambda>1/2$, which gives the expectation bound. Since $X\ge0$, Markov's inequality gives
+		\[
+		\Pr\bigl(X\ge a_\Lambda-\tfrac12\mid\Lambda\bigr)
+		\ \le\ \frac{b_\Lambda}{a_\Lambda-1/2}\ <\ 0.1.
+		\]
+		On the complementary event $a_\Lambda-X>1/2$, which proves the probability bound on the same instance.
+	\end{proof}
+	
+	\begin{proof}[Proof of \cref{thm:main}]
+		Let $K\ge K_m$ and take $K_0=K$ in \eqref{eq:gamma}. Fix a learner and draw $\Lambda\sim\Pi$. We realize the arm draws by tapes, the $h$-th visit to arm $a$, counted over all episodes, receiving $Y_a^{(h)}$. Before episode $t$ a query procedure can reproduce the learner's information by replaying the first $t-1$ episodes. It simulates the known rows and queries an arm whenever a trajectory visits it. The reset triples and the learner's randomness play the role of $\omega$. Each episode visits at most $L$ arms, so $Q\le(t-1)L\le LK_0$.
+		
+		By \cref{lem:fixed} there is a fixed $\Lambda$ for which $\Reg(K)\ge KL\gamma/(64m)$ both in expectation and with probability at least $0.9$. By \eqref{eq:gamma}, the bound $SA\le200LBmN$ of \cref{lem:size} and $L=m^2$,
+		\[
+		\frac{KL\gamma}{64m}=\frac{L}{64m}\sqrt{10^{-5}BmNK\ln m}\ \ge\ \frac{\sqrt L}{64m}\sqrt{\frac{10^{-5}}{200}}\,\sqrt{SAK\ln m}=\kappa\sqrt{SAK\ln m}.
+		\]
+		Finally, $K_m\ge200LBmN\ge SA$ because $10^{-5}m^6\ln m\ge200$, so the cap in \cref{conj:main} is inactive for $K\ge K_m$.
+	\end{proof}
+	
+	\section{Proof of the CVaR corollary}\label{sec:cvar}
+	
+	Fix $\tau\in(0,1]$. We obtain $M_\Lambda^\tau$ from $M_\Lambda$ by adding a forced state $s_{\mathrm{pay}}$, which pays $1$ and moves to $s_\perp$, and by changing the transition of $s_0$: with probability $1-\tau$ it now moves to $s_{\mathrm{pay}}$, and with probability $\tau$ it draws a reset triple as before. We call the second case the \emph{active branch}. Nothing else changes, so $M_\Lambda^\tau\in\cM_{S+1,2,H}$ with $S$ from \cref{lem:size}, and still $(S+1)A\le200LBmN$ and $H^8\le S+1$. Since the other branch returns the largest possible value $1$, the lowest $\tau$-fraction of the return is exactly the active branch.
+	
+	\begin{lemma}[Reset]\label{lem:gadget}
+		For every policy $\pi$, $V_\tau^\pi(M^\tau_\Lambda)=V^\pi(M_\Lambda)$. Hence $V_\tau^*(M^\tau_\Lambda)=V^*(M_\Lambda)$.
+	\end{lemma}
+	
+	\begin{proof}
+		On the active branch the histories of $M^\tau_\Lambda$ are those of $M_\Lambda$, so $\pi$ acts there as a policy for $M_\Lambda$, and conditionally on this branch the return has the law of the return $G_{\mathrm{act}}$ of $\pi$ in $M_\Lambda$. On the other branch $G=1$, and $(z-1)_+=0$ for $z\le1$. Hence, for $z\in[0,1]$,
+		\[
+		z-\frac1\tau\,\E(z-G)_+=z-\E(z-G_{\mathrm{act}})_+=\E\min\{z,G_{\mathrm{act}}\},
+		\]
+		which is nondecreasing in $z$. The supremum in \eqref{eq:cvar} is therefore attained at $z=1$ and equals $\E G_{\mathrm{act}}=V^\pi(M_\Lambda)$. Every policy for $M_\Lambda$ extends to $M_\Lambda^\tau$, which gives the second claim.
+	\end{proof}
+	
+	\begin{proof}[Proof of \cref{cor:cvar}]
+		Let $K\ge K_m/\tau$ and take $K_0=\tau K$ in \eqref{eq:gamma}. Fix a learner and draw $\Lambda\sim\Pi$. The branch taken at $s_0$ is an independent coin in each episode, and episodes off the active branch involve only known rows. As in \cref{sec:proof-main}, the information available before episode $t$ is therefore generated by a query procedure whose number of queries is at most $L$ times the number of active episodes before $t$, so $\E Q\le L\tau(t-1)\le LK_0$.
+		
+		Write $\pi_t^{\mathrm{act}}$ for the restriction of $\pi_t$ to the active branch. This policy is defined before episode $t$ whether or not the episode takes that branch. By \cref{lem:gadget}, for every realization of the policies,
+		\[
+		\Reg_\tau(K)=\sum_{t=1}^K\bigl[V^*(M_\Lambda)-V^{\pi_t^{\mathrm{act}}}(M_\Lambda)\bigr].
+		\]
+		Applying \cref{lem:fixed} to these $K$ policies gives a fixed $\Lambda$ for which $\Reg_\tau(K)\ge KL\gamma/(64m)$ both in expectation and with probability at least $0.9$. As in \cref{sec:proof-main}, now with $S+1$ states,
+		\[
+		\frac{KL\gamma}{64m}=\frac{L}{64m}\sqrt{\frac{10^{-5}BmNK\ln m}{\tau}}\ \ge\ \kappa\sqrt{\frac{(S+1)AK\ln m}{\tau}},
+		\]
+		and $K\ge K_m/\tau\ge(S+1)A/\tau$ makes the cap inactive. This is \cref{cor:cvar}, with $S+1$ in the role of $S$.
+	\end{proof}
+	
+	Thus all $K$ policies contribute to regret, while only the active episodes give information about the labels.
+	
+	\section{Discussion}\label{sec:discussion}
+	
+	\Cref{thm:main} separates horizon-free tabular RL from contextual bandits both in expectation and at fixed confidence. Indeed, for contextual bandits Markov's inequality applied to the expected regret bound gives $O(\sqrt{SAK})$ regret at any fixed confidence level. Our separation grows only as $\sqrt{\ln\ln\ln S}$, and the sharp rate remains open. Known upper bounds exceed our lower bound by polylogarithmic factors, and our separation is limited by the clock. Its targets are exponentially spaced, and the spacing grows geometrically over the $L=m^2$ layers, which forces $\ln\ln S\asymp m^2\ln m$. A more economical way of letting contexts share states would give a stronger bound.
+	
+	It also remains open whether the additive $\Otil(S^8A^3)$ term of \citet{zhou2026asymptotically} can be removed while logarithmic factors are kept, or whether it must instead be large. Finally, \citet{zamir2026closing} list time-homogeneous transitions as a direction beyond their log-free bound, which normalizes each reward rather than the return. Our instances have returns at most $1$, so they say nothing about log-free bounds that scale with $H$.
+	
+	\bibliographystyle{plainnat}
+	\bibliography{references}
+	
+\end{document}

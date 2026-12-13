@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# LaTeX and BibTeX build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.synctex.gz(busy)
+*.toc
