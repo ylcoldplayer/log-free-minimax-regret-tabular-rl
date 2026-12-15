@@ -1,0 +1,98 @@
+Lean (version 4.33.0-rc1, arm64-apple-darwin24.6.0, commit 62eed1db4d67327ec8120be05f1a1b0847d74561, Release)
+Lake version 5.0.0-src+62eed1d (Lean version 4.33.0-rc1)
+mathlib revision
+79d0395a1825a6264ad5d269e35e60537518955e
+../horizon-free.tex: OK
+../references.bib: OK
+./verify.sh
+✔ [3193/3195] Built HorizonFree.Statements (11s)
+✔ [3194/3195] Built HorizonFree (2.4s)
+Build completed successfully (3195 jobs).
+Checked 2054 theorem and definition declarations in 62 project modules.
+'HorizonFree.Paper.theorem_1_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Paper.corollary_1_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Paper.mean_every_learner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Paper.cvar_every_learner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Observed.run_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Observed.compilePlan_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Envelope.policy_guess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.informed_dp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.physical_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.physical_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.adaptive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Paper.difficult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Run.conclude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Paper.mean_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Paper.cvar_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.main_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.cvar_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Kernel.cvar_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Replay.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Comparator.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Clock.clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Size.triple_log_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HorizonFree.Separation.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+LEAN_NUM_THREADS=2 lake env leanchecker --verbose HorizonFree
+replaying HorizonFree
+replaying HorizonFree.Parameters
+replaying HorizonFree.Bounds
+replaying HorizonFree.Credit
+replaying HorizonFree.Physical
+replaying HorizonFree.Comparator
+replaying HorizonFree.Replay
+replaying HorizonFree.BlockTrees
+replaying HorizonFree.Query
+replaying HorizonFree.Guesses
+replaying HorizonFree.Conclude
+replaying HorizonFree.Clock
+replaying HorizonFree.Bridge
+replaying HorizonFree.Reference
+replaying HorizonFree.Kernel
+replaying HorizonFree.Decision
+replaying HorizonFree.FlowBounds
+replaying HorizonFree.CVaR
+replaying HorizonFree.BlockLower
+replaying HorizonFree.InformedDP
+replaying HorizonFree.Reduction
+replaying HorizonFree.Availability
+replaying HorizonFree.Bellman
+replaying HorizonFree.Blocks
+replaying HorizonFree.Paper
+replaying HorizonFree.Policy
+replaying HorizonFree.Moments
+replaying HorizonFree.Coupling
+replaying HorizonFree.Adaptive
+replaying HorizonFree.Azuma
+replaying HorizonFree.Statements
+replaying HorizonFree.Potential
+replaying HorizonFree.Flow
+replaying HorizonFree.Upper
+replaying HorizonFree.Observed
+replaying HorizonFree.States
+replaying HorizonFree.Universal
+replaying HorizonFree.Fixed
+replaying HorizonFree.Separation
+replaying HorizonFree.BlockLines
+replaying HorizonFree.Product
+replaying HorizonFree.Size
+replaying HorizonFree.Experiment
+replaying HorizonFree.Growth
+replaying HorizonFree.RunNoise
+replaying HorizonFree.Schedule
+replaying HorizonFree.Interaction
+replaying HorizonFree.Informed
+replaying HorizonFree.BlockUpper
+replaying HorizonFree.Arbitrary
+replaying HorizonFree.Trajectories
+replaying HorizonFree.Route
+replaying HorizonFree.Visits
+replaying HorizonFree.Seed
+replaying HorizonFree.Search
+replaying HorizonFree.Information
+replaying HorizonFree.NoReturn
+replaying HorizonFree.Oracle
+replaying HorizonFree.PlanMeas
+replaying HorizonFree.Selection
+replaying HorizonFree.Main
+replaying HorizonFree.Envelope
+Kernel replay completed successfully.

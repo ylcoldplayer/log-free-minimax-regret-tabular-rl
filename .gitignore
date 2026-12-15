@@ -1,6 +1,9 @@
 # macOS
 .DS_Store
 
+# Local archive of the Lean project
+/horizon-free-lean.zip
+
 # LaTeX and BibTeX build files
 *.aux
 *.bbl
