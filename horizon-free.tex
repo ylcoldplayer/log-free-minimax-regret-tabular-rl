@@ -366,6 +366,12 @@
 	
 	The proof compares a learner with an informed policy that knows the labels. By \cref{lem:clock}, a report above the current context loses the final reward, and a report below it moves the episode to the smaller context. \Cref{lem:value,lem:decomp} show that truthful reporting, that is, always reporting the context, is optimal and bound the value of any policy in terms of the number $Z$ of layers at which it pulls a good arm while its score is live and all its earlier reports are truthful. Using \cref{lem:search}, we show in \cref{prop:one-episode} that the informed policy has a much larger expected count than the learner. In \cref{sec:proof-main} we use this difference to prove both bounds in \eqref{eq:main} on one fixed instance.
 	
+	As usual for minimax lower bounds, we draw the labels from the prior $\Pi$ and bound the regret on average over $\Lambda$. By \cref{lem:decomp}, for every $\Lambda$,
+	\[
+	\Reg(K)\ \ge\ \frac{\gamma}{32m}\sum_{t=1}^K\bigl(\E^{\pi^\Lambda}Z-\E^{\pi_t}Z\bigr),
+	\]
+	where $\E^\pi Z$ is the expected count in a fresh episode under $\pi$, and \cref{prop:one-episode} shows that, on average over $\Lambda$, the first expectation exceeds $0.59L$ while the second is below $0.006L$. The regret is therefore of order $KL\gamma/m$, which is of order $\sqrt{SAK\ln m}$ for the choice of $\gamma$ in \eqref{eq:gamma}. \Cref{lem:fixed} turns this average into a bound on one fixed instance that holds both in expectation and with probability $11/12$.
+	
 	Throughout, $m$, $A$ and the family $\{M_\Lambda\}$ are fixed. Expectations over an episode are under $M_\Lambda$ for the $\Lambda$ at hand, and when $\Lambda$ is random it has law $\Pi$.
 	
 	\subsection{Which episodes are rewarded}
@@ -436,13 +442,15 @@
 		where the \emph{informed policy} $\pi^\Lambda$ always reports the context and, at each active layer, selects the first arm of the current group that is good for the context (arm $1$ if there is none).
 	\end{lemma}
 	
+	In words, the expected final reward is at most the baseline $\E F(j,k_0)$ plus $\gamma/(32m)$ times the expected number of layers at which the policy is truthful, has a live score and pulls a good arm for its context, with equality for truthful policies.
+	
 	\begin{proof}
 		Let $\cH_\ell$ be the history through the choice of the action at the leaf of layer $\ell$, just before the sign vector is drawn, and $\cH_\ell^+$ the history through the choice of the report at that layer. Before layer $\rho$ all reports equal $j$, so the entries are on schedule for $j$ and $k_{\ell+1}=k_\ell+I(k_\ell)y_{\ell,j}$ for $\ell<\rho$. On $\{\rho=\ell\}$ with $\ell<L$, the second part of \cref{lem:value} gives $\E[G\mid\cH_\ell^+]\le F(j,k_\ell+I(k_\ell)y_{\ell,j})$. If $\rho\ge L$, then $G\le F(j,k_L)$ by \cref{lem:clock}, as $F(r,k_L)\le F(j,k_L)$ for $r\le j$. Since $F$ is affine in $k$, in both cases the upper bound equals $F(j,k_0)+\frac1{32m}\sum_{\ell<L}U_\ell\,y_{\ell,j}$. The event $\{\rho=\ell\}$ is determined by $\cH_\ell^+$, so taking expectations gives $\E G\le\E F(j,k_0)+\frac1{32m}\sum_{\ell<L}\E[U_\ell\, y_{\ell,j}]$. Now $\{\rho\ge\ell\}$ depends only on the reports before layer $\ell$, so $U_\ell$ and the arm $(x_\ell,i_\ell)$ are both determined by $\cH_\ell$. Thus \eqref{eq:arm-mean} gives $\E[U_\ell\, y_{\ell,j}]=\gamma\,\E[U_\ell\ind\{\Lambda_{x_\ell,i_\ell}=j\}]$. Under truthful reporting $\rho=L+1$ and $G=F(j,k_L)$, so every inequality above is an equality. The bound \eqref{eq:decomp} follows from $V^*\ge V^{\pi^\Lambda}$.
 	\end{proof}
 	
 	\subsection{Query procedures}
 	
-	The uncertainty about which coordinate an arm biases enters the proof only through the next lemma. To state it, we draw all arm outcomes in advance, as in the reward-stack model of bandits~\citep[\S4.6]{lattimore2020bandit}: given $\Lambda$, each arm $a=(x,i)$ carries an independent sequence $Y_a^{(1)},Y_a^{(2)},\dots$ of i.i.d.\ draws from $\mu_{\Lambda_a}$, which we call its \emph{tape}. A \emph{query procedure} queries arms one at a time. A query to $a$ returns the next unused draw of $a$, and the arm to query is chosen from the previous answers and from randomness $\omega$ independent of $\Lambda$ and of the tapes. We write $Q$ for the (random) number of queries. The lemma says that a query procedure which ends by guessing a good arm for every group--context pair gets only a small fraction of its guesses right unless $Q$ is of order $DN_A\ln(m)/\gamma^2$.
+	Before episode $t$, everything the learner knows about the labels comes from the arm pulls of the first $t-1$ episodes. We therefore ask what any procedure can learn from a given number of arm pulls, made in any order. The uncertainty about which coordinate an arm biases enters the proof only through the next lemma. To state it, we draw all arm outcomes in advance, as in the reward-stack model of bandits~\citep[\S4.6]{lattimore2020bandit}: given $\Lambda$, each arm $a=(x,i)$ carries an independent sequence $Y_a^{(1)},Y_a^{(2)},\dots$ of i.i.d.\ draws from $\mu_{\Lambda_a}$, which we call its \emph{tape}. A \emph{query procedure} queries arms one at a time. A query to $a$ returns the next unused draw of $a$, and the arm to query is chosen from the previous answers and from randomness $\omega$ independent of $\Lambda$ and of the tapes. We write $Q$ for the (random) number of queries. The lemma says that a query procedure which ends by guessing a good arm for every group--context pair gets only a small fraction of its guesses right unless $Q$ is of order $DN_A\ln(m)/\gamma^2$.
 	
 	\begin{lemma}[Searching for good arms]\label{lem:search}
 		Let $\Lambda\sim\Pi$. Suppose that a query procedure, after its queries, outputs a guess $\hat\imath(x,j)\in[N_A]$ for every $(x,j)\in\cX\times[m]$, using its answers and $\omega$. Let $J$ be the number of correct guesses, that is, of pairs with $\Lambda_{x,\hat\imath(x,j)}=j$, and let $n=\lfloor0.1\ln(m)/\gamma^2\rfloor$. Then
@@ -477,7 +485,7 @@
 		K_m(A)=\frac{10^{-5}}{2}Bm^9N_A\ln m,\qquad
 		\gamma=\sqrt{\frac{10^{-5}BmN_A\ln m}{2K_0}}\ \le\ m^{-4}.
 	\end{equation}
-	The budget $K_0$ bounds the expected number of episodes in which the learner observes arm pulls. It is $K$ in the proof of \cref{thm:main} and $\tau K$ in the proof of \cref{cor:cvar}. For fixed $\Lambda$ and $\pi$, we write $\E^\pi_\Lambda Z$ for the expectation of $Z$ in a fresh episode of $M_\Lambda$ under $\pi$, which is $\E^\pi Z$ of \cref{lem:decomp} with $\Lambda$ made explicit.
+	This is the choice made in \cref{sec:overview}: since $D\asymp LBm$ by \eqref{eq:D}, the bias $\gamma$ is a small constant times $\sqrt{DN_A\ln(m)/(K_0L)}$. The budget $K_0$ bounds the expected number of episodes in which the learner observes arm pulls. It is $K$ in the proof of \cref{thm:main} and $\tau K$ in the proof of \cref{cor:cvar}. For fixed $\Lambda$ and $\pi$, we write $\E^\pi_\Lambda Z$ for the expectation of $Z$ in a fresh episode of $M_\Lambda$ under $\pi$, which is $\E^\pi Z$ of \cref{lem:decomp} with $\Lambda$ made explicit.
 	
 	\begin{proposition}[Good arms in one episode]\label{prop:one-episode}
 		Let $\Lambda\sim\Pi$ and $K_0\ge K_m(A)$. Let $\cG$ be generated by the answers and the randomness $\omega$ of a query procedure with $\E Q\le LK_0$, and let $\pi$ be a policy chosen as a function of $\cG$, whose own randomization is independent of everything else. Then
@@ -486,6 +494,8 @@
 		\E\,\E^\pi_\Lambda Z<0.006L.
 		\]
 	\end{proposition}
+	
+	In words, a policy based on what at most $LK_0$ arm pulls on average can reveal earns the bias in fewer than $0.6\%$ of the layers on average, while the informed policy earns it in more than $59\%$ of them.
 	
 	\begin{proof}
 		We begin with the informed policy. Under $\pi^\Lambda$ we have $U_\ell=I(k_\ell)$ and $k_{\ell+1}=k_\ell+I(k_\ell)y_{\ell,j}$. Although $\pi^\Lambda$ knows all the labels, its choices before reaching the root of $x_\ell$ use only labels of earlier layers. Under $\Pi$, given the history up to this root, the labels of $x_\ell$ therefore still have their prior law. With probability $1-(1-1/N_A)^{N_A}\ge1-e^{-1}$ the group contains a good arm for $j$, and $\pi^\Lambda$ then selects one.
@@ -509,7 +519,7 @@
 		
 		\emph{Step 2: rare visits.} Given $\cG$, the law of the reference episode does not involve $\Lambda$. For $x=(\ell,b,k)\in\cX$ and $j\in[m]$, let $v_{xj}$ be the conditional probability, given $\cG$, that the reference episode has context $j$, visits $x$ at layer $\ell$, and has $U_\ell=1$. We claim that $v_{xj}\le1/(Bm(2m+1))$. In the reference episode the vector drawn at layer $h$ does not depend on the arm, so we may sample one vector $y_h$ for each layer in advance and condition on $y_0,\dots,y_{L-1}$. These vectors are independent of the reset triple. On the event in question the reports before layer $\ell$ all equal $j$, and the score has not frozen before layer $\ell$, because a frozen score stays frozen. Then \eqref{eq:update} gives $b=b_0-j(c_\ell-c_0)-\frac14\sum_{h=1}^\ell c_h$ and $k=k_0+\sum_{h<\ell}y_{h,j}$, so the reset triple $(b_0,j,k_0)$ is determined by $x$, $j$ and $y_0,\dots,y_{\ell-1}$. The triple is uniform over $Bm(2m+1)$ values and independent of $\cG$ and of the sign vectors, which proves the claim.
 		
-		\emph{Step 3: from visits to guesses.} For each $(x,j)\in\cX\times[m]$, draw a guess $\hat\imath(x,j)$ from the conditional law, given $\cG$, of the arm chosen at layer $\ell$ of the reference episode on the event that defines $v_{xj}$ (and let $\hat\imath(x,j)=1$ if $v_{xj}=0$). Given $\cG$, the reference trajectory is independent of $\Lambda$, so conditioning further on $\Lambda$ leaves these laws unchanged. In particular, we can draw the guesses using only $\cG$ and fresh randomness, without making any more queries. Splitting $Z^\refep$ according to the group, context and arm at each layer gives
+		\emph{Step 3: from visits to guesses.} The idea is that a policy that often pulls a good arm for context $j$ in group $x$ yields a good guess for $(x,j)$, and \cref{lem:search} says that good guesses are rare. For each $(x,j)\in\cX\times[m]$, draw a guess $\hat\imath(x,j)$ from the conditional law, given $\cG$, of the arm chosen at layer $\ell$ of the reference episode on the event that defines $v_{xj}$ (and let $\hat\imath(x,j)=1$ if $v_{xj}=0$). Given $\cG$, the reference trajectory is independent of $\Lambda$, so conditioning further on $\Lambda$ leaves these laws unchanged. In particular, we can draw the guesses using only $\cG$ and fresh randomness, without making any more queries. Splitting $Z^\refep$ according to the group, context and arm at each layer gives
 		\[
 		\E\bigl[Z^\refep\bigm|\cG,\Lambda\bigr]=\sum_{(x,j)\in\cX\times[m]}v_{xj}\,\Pr\bigl(\Lambda_{x,\hat\imath(x,j)}=j\bigm|\cG,\Lambda\bigr),
 		\]
